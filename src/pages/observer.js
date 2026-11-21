@@ -285,7 +285,27 @@ function ipfsToHttps(uri) {
     return `https://ipfs.io/ipfs/${cidPath}`;
   }
 
-  if (uri.startsWith("http://") || uri.startsWith("https://")) return uri;
+  if (uri.startsWith("http://") || uri.startsWith("https://")) {
+    // ENERGON_OBSERVER_METADATA_SAME_ORIGIN_V1:
+    // Preserve the on-chain tokenURI. Fetch only this known Energon API
+    // through the current app origin to avoid cross-origin protection.
+    try {
+      const parsed = new URL(uri);
+      if (
+        parsed.protocol === "https:" &&
+        parsed.hostname === "energon-dapp.vercel.app" &&
+        parsed.port === "" &&
+        parsed.username === "" &&
+        parsed.password === "" &&
+        /^\/api\/metadata\/[1-9]\d*\/?$/.test(parsed.pathname)
+      ) {
+        return parsed.pathname;
+      }
+    } catch {
+      // Retain the original behavior for invalid external URLs.
+    }
+    return uri;
+  }
 
   if (uri.startsWith("bafy") || uri.startsWith("Qm")) {
     return `https://ipfs.io/ipfs/${uri}`;
